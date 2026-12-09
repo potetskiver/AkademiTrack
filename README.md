@@ -1,6 +1,5 @@
 <div align="center">
   <h1>Solution created for Akademiet by Akademiet students</h1>
-   <p>Development has been discontinued.</p>
 </div>
 
 <br>
@@ -14,10 +13,10 @@
 **Automated attendance registration for STU sessions at Akademiet schools**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/CyberGutta/AkademiTrack/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/CyberGutta/AkademiTrack/releases)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](https://github.com/potetskiver/AkademiTrack/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/potetskiver/AkademiTrack/releases)
 
-[Features](#features) • [Installation](#installation) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Support](#support)
+[Features](#features) • [Installation](#installation) • [Quick Start](#quick-start) • [Support](#support)
 
 </div>
 
@@ -154,16 +153,6 @@ Download from the [releases](../../releases) page.
 
 ---
 
-## 📚 Documentation
-
-- 📖 [**Wiki**](https://github.com/CyberGutta/AkademiTrack/wiki) - Comprehensive documentation
-- 🛠️ [**Installation Guide**](https://github.com/CyberGutta/AkademiTrack/wiki/Installation) - Detailed setup instructions
-- 📘 [**User Guide**](https://github.com/CyberGutta/AkademiTrack/wiki/User-Guide) - Complete usage documentation
-- 🔧 [**Troubleshooting**](https://github.com/CyberGutta/AkademiTrack/wiki/Troubleshooting) - Common issues and solutions
-- ❓ [**FAQ**](https://github.com/CyberGutta/AkademiTrack/wiki/FAQ) - Frequently asked questions
-
----
-
 ## 💻 System Requirements
 
 | Requirement | Specification |
@@ -184,7 +173,7 @@ AkademiTrack takes your security seriously:
 - 🏠 **Local Storage Only** - All data stored exclusively on your device
 - 🔐 **Encrypted Credentials** - Uses System.Security.Cryptography.ProtectedData for Windows, Keychain for macOS
 - 🔒 **Secure Authentication** - Selenium-based browser automation with official Feide SSO
-- 📊 **Minimal Telemetry** - Minimal  tracking and data collection (error logs, and how many are using, anonymized)
+- 📊 **No Telemetry** - Usage analytics are off; they only run if you configure your own `AKADEMITRACK_SUPABASE_KEY`
 - ✅ **Official APIs** - Only communicates with iSkole and Feide servers
 - 🔓 **Open Source** - Code available for community review and security audits
 
@@ -243,11 +232,8 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## 💬 Support
 
-- 📖 **Documentation:** [Wiki](https://github.com/CyberGutta/AkademiTrack/wiki)
-- 🐛 **Issues:** [GitHub Issues](https://github.com/CyberGutta/AkademiTrack/issues)
-- 💭 **Discussions:** [GitHub Discussions](https://github.com/CyberGutta/AkademiTrack/discussions)
-- 📧 **Email:** cyberbrothershq@gmail.com
-- 🌐 **Website:** [cybergutta.github.io/AkademietTrack](https://cybergutta.github.io/AkademietTrack)
+- 🐛 **Issues:** [GitHub Issues](https://github.com/potetskiver/AkademiTrack/issues)
+- 🔐 **Security:** see [SECURITY.md](SECURITY.md)
 
 ---
 
@@ -280,8 +266,7 @@ AkademiTrack is designed to assist students with legitimate attendance registrat
 
 ## 👥 Authors
 
-- [@CyberNilsen](https://github.com/CyberNilsen)
-- [@CyberHansen](https://github.com/CyberHansen)
+- 0xd3adbeef
 
 ---
 

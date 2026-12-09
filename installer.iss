@@ -10,13 +10,13 @@
 #ifndef SourceDir
   #define SourceDir "artifacts\publish\win-x64"
 #endif
-#define MyAppPublisher "CyberBrothersHQ"
-#define MyAppURL "https://cybergutta.github.io/AkademietTrack"
+#define MyAppPublisher "0xd3adbeef"
+#define MyAppURL "https://github.com/potetskiver/AkademiTrack"
 #define MyAppExeName "AkademiTrack.exe"
 
 [Setup]
 ; Basic app info
-AppId={{8F9A2B3C-4D5E-6F7A-8B9C-0D1E2F3A4B5C}
+AppId={{67579093-8B2C-41B4-B0C7-EABFC3D709F8}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

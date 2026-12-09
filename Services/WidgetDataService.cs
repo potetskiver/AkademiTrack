@@ -54,7 +54,7 @@ namespace AkademiTrack.Services
             // Try App Group first (for sandboxed scenarios)
             var homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var groupContainersDir = Path.Combine(homeDir, "Library", "Group Containers");
-            var widgetDir = Path.Combine(groupContainersDir, "6SF4T9DUN4.com.CyberBrothers.akademitrack");
+            var widgetDir = Path.Combine(groupContainersDir, "group.no.0xd3adbeef.akademitrack");
             
             if (Directory.Exists(groupContainersDir))
             {
@@ -144,7 +144,7 @@ namespace AkademiTrack.Services
                 // Try to write to App Group location
                 var homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 var groupContainersDir = Path.Combine(homeDir, "Library", "Group Containers");
-                var widgetDir = Path.Combine(groupContainersDir, "6SF4T9DUN4.com.CyberBrothers.akademitrack");
+                var widgetDir = Path.Combine(groupContainersDir, "group.no.0xd3adbeef.akademitrack");
                 var errorPath = Path.Combine(widgetDir, "widget-data.json");
                 
                 try
@@ -279,7 +279,7 @@ namespace AkademiTrack.Services
                     StartInfo = new System.Diagnostics.ProcessStartInfo
                     {
                         FileName = "/usr/bin/notifyutil",
-                        Arguments = "-p com.CyberBrothers.akademitrack.widget.reload",
+                        Arguments = "-p no.0xd3adbeef.akademitrack.widget.reload",
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                         UseShellExecute = false,

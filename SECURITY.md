@@ -17,9 +17,8 @@ We take security seriously. If you discover a security vulnerability in AkademiT
 
 ### How to Report
 
-**For security issues, please email us directly:**
-- **Email:** cyberbrothershq@gmail.com
-- **Subject:** [SECURITY] Brief description of the issue
+**Report security issues privately through GitHub:**
+- [Report a vulnerability](https://github.com/potetskiver/AkademiTrack/security/advisories/new) (GitHub private security advisory)
 
 **Please do NOT:**
 - Open a public GitHub issue for security vulnerabilities
@@ -106,11 +105,9 @@ AkademiTrack includes several security features:
 
 ## Contact
 
-**Security Team:**
-- Andreas Nilsen ([@CyberNilsen](https://github.com/CyberNilsen))
-- Mathias Hansen ([@CyberHansen](https://github.com/CyberHansen))
+**Maintainer:** 0xd3adbeef
 
-**Email:** cyberbrothershq@gmail.com
+**Private reports:** [GitHub security advisories](https://github.com/potetskiver/AkademiTrack/security/advisories/new)
 
 ## Acknowledgments
 

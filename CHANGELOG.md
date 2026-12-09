@@ -100,7 +100,7 @@ When contributing, please update this changelog with your changes under the `[Un
 - **Fixed** for any bug fixes
 - **Security** for vulnerability fixes
 
-[Unreleased]: https://github.com/CyberGutta/AkademiTrack/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/CyberGutta/AkademiTrack/compare/v1.0.0...v1.2.0
-[1.1.0]: https://github.com/CyberGutta/AkademiTrack/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/CyberGutta/AkademiTrack/releases/tag/v1.0.0
+[Unreleased]: https://github.com/potetskiver/AkademiTrack/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/potetskiver/AkademiTrack/compare/v1.0.0...v1.2.0
+[1.1.0]: https://github.com/potetskiver/AkademiTrack/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/potetskiver/AkademiTrack/releases/tag/v1.0.0

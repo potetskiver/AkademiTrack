@@ -98,7 +98,7 @@ struct Provider: TimelineProvider {
     private func loadWidgetData() -> WidgetData {
         // Use App Group container - this is the ONLY way widgets can access shared data
         let fileManager = FileManager.default
-        guard let containerURL = fileManager.containerURL(forSecurityApplicationGroupIdentifier: "6SF4T9DUN4.com.CyberBrothers.akademitrack") else {
+        guard let containerURL = fileManager.containerURL(forSecurityApplicationGroupIdentifier: "group.no.0xd3adbeef.akademitrack") else {
             print("❌ Widget: Failed to get App Group container")
             return createErrorData(message: "Ingen tilgang", detail: "Tillatelse nektet")
         }

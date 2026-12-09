@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT / "AkademiTrack.csproj"
 ARTIFACTS = ROOT / "artifacts"
 APP_NAME = "AkademiTrack"
-BUNDLE_ID = "com.CyberBrothers.akademitrack"
+BUNDLE_ID = "no.0xd3adbeef.akademitrack"
 MAC_ICON = ROOT / "Assets" / "AT-1024.icns"
 LINUX_ICON = ROOT / "Assets" / "AT-1024.png"
 ENTITLEMENTS = ROOT / "entitlements.plist"
@@ -132,7 +132,7 @@ def write_info_plist(path: Path, version: str) -> None:
         "LSApplicationCategoryType": "public.app-category.education",
         "NSHighResolutionCapable": True,
         "NSPrincipalClass": "NSApplication",
-        "NSHumanReadableCopyright": f"© {date.today().year} CyberGutta and contributors. MIT License.",
+        "NSHumanReadableCopyright": f"© {date.today().year} 0xd3adbeef. MIT License.",
     }
     with open(path, "wb") as f:
         plistlib.dump(info, f)

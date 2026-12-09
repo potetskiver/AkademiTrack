@@ -175,7 +175,7 @@ public class AppSettings
 <plist version=""1.0"">
 <dict>
     <key>Label</key>
-    <string>com.CyberBrothers.akademitrack</string>
+    <string>no.0xd3adbeef.akademitrack</string>
     <key>ProgramArguments</key>
     <array>
         <string>/usr/bin/open</string>
@@ -281,7 +281,7 @@ public class AppSettings
         {
             var homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             // Use the bundle identifier as filename, but Label inside will be "AkademiTrack"
-            return Path.Combine(homeDir, "Library", "LaunchAgents", "com.CyberBrothers.akademitrack.plist");
+            return Path.Combine(homeDir, "Library", "LaunchAgents", "no.0xd3adbeef.akademitrack.plist");
         }
 
         private static bool IsAutoStartEnabledLinux()
@@ -2304,13 +2304,13 @@ Terminal=false
         private void ToggleAutoStartAutomation() => AutoStartAutomation = !AutoStartAutomation;
         private void OpenEmail()
         {
-            try { Process.Start(new ProcessStartInfo { FileName = "mailto:cyberbrothershq@gmail.com", UseShellExecute = true }); }
+            try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/potetskiver/AkademiTrack/issues", UseShellExecute = true }); }
             catch (Exception ex) { Debug.WriteLine($"Error opening email: {ex.Message}"); }
         }
 
         private void OpenWebsite()
         {
-            try { Process.Start(new ProcessStartInfo { FileName = "https://cybergutta.github.io/AkademietTrack/", UseShellExecute = true }); }
+            try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/potetskiver/AkademiTrack", UseShellExecute = true }); }
             catch (Exception ex) { Debug.WriteLine($"Error opening website: {ex.Message}"); }
         }
 

@@ -19,9 +19,9 @@ updates:
       prefix: "chore"
       include: "scope"
     reviewers:
-      - "CyberNilsen"
+      - "potetskiver"
     assignees:
-      - "CyberNilsen"
+      - "potetskiver"
     groups:
       minor-and-patch:
         update-types:
@@ -42,6 +42,6 @@ updates:
     commit-message:
       prefix: "ci"
     reviewers:
-      - "CyberNilsen"
+      - "potetskiver"
     assignees:
-      - "CyberNilsen"
+      - "potetskiver"

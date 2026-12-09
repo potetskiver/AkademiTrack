@@ -1960,23 +1960,23 @@
 										   FontSize="13"
 										   FontWeight="SemiBold"
 										   Foreground="{Binding Source={x:Static services:ThemeManager.Instance}, Path=TextPrimary}"/>
-								<TextBlock Text="Gå til nettsiden vår og deretter gå til kontakt oss siden. Fyll ut skjemaet om du behøver hjelp."
+								<TextBlock Text="Trenger du hjelp eller har funnet en feil? Opprett en sak (issue) på GitHub."
 										   Classes="setting-description"
 										   Margin="0,0,0,0"/>
 							</StackPanel>
 
 							<StackPanel Orientation="Horizontal" Spacing="5">
-								<TextBlock Text="Alternativt kan du sende epost til oss:"
+								<TextBlock Text="Rapporter et problem:"
 										   Classes="setting-description"
 										   VerticalAlignment="Center"
 										   Margin="0,1,0,0"/>
-								<Button Content="cyberbrothershq@gmail.com"
+								<Button Content="GitHub Issues"
 										Command="{Binding OpenEmailCommand}"
 										Classes="email-link"
 										VerticalAlignment="Center"/>
 							</StackPanel>
 
-							<Button Content="Besøk nettsiden"
+							<Button Content="Åpne GitHub-siden"
 									Classes="settings-action"
 									Command="{Binding OpenWebsiteCommand}"/>
 						</StackPanel>

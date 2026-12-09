@@ -43,7 +43,7 @@ Feature suggestions are welcome! Please:
 # - IDE (Visual Studio, VS Code, or JetBrains Rider)
 
 # Clone and setup
-git clone https://github.com/CyberGutta/AkademiTrack.git
+git clone https://github.com/potetskiver/AkademiTrack.git
 cd AkademiTrack
 dotnet restore
 dotnet build

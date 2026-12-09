@@ -129,7 +129,7 @@ namespace AkademiTrack.Common
         public static class App
         {
             public const string COPYRIGHT_YEAR = "2026";
-            public const string COMPANY_NAME = "CyberGutta";
+            public const string COMPANY_NAME = "0xd3adbeef";
         }
 
         /// <summary>

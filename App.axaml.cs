@@ -679,14 +679,12 @@ namespace AkademiTrack
 
 Automatisk oppmøteregistrering for STU-økter på Akademiet
 
-Utviklet av:
-- Andreas Nilsen (@CyberNilsen)
-- Mathias Hansen (@CyberHansen)
+Utviklet av: 0xd3adbeef
 
 Lisens: MIT
-© {DateTime.Now.Year} CyberGutta
+© {DateTime.Now.Year} 0xd3adbeef
 
-github.com/CyberGutta/AkademiTrack";
+github.com/potetskiver/AkademiTrack";
 
             Dispatcher.UIThread.InvokeAsync(async () =>
             {
@@ -752,22 +750,22 @@ github.com/CyberGutta/AkademiTrack";
 
         private void OpenWiki(object? sender, EventArgs e)
         {
-            OpenUrl("https://github.com/CyberGutta/AkademiTrack/wiki");
+            OpenUrl("https://github.com/potetskiver/AkademiTrack#readme");
         }
 
         private void OpenUserGuide(object? sender, EventArgs e)
         {
-            OpenUrl("https://github.com/CyberGutta/AkademiTrack/wiki/User-Guide");
+            OpenUrl("https://github.com/potetskiver/AkademiTrack#-quick-start");
         }
 
         private void ReportIssue(object? sender, EventArgs e)
         {
-            OpenUrl("https://forms.gle/HsHgvxYrZMgd9fyR7");
+            OpenUrl("https://github.com/potetskiver/AkademiTrack/issues/new");
         }
 
         private void OpenGitHub(object? sender, EventArgs e)
         {
-            OpenUrl("https://github.com/CyberGutta/AkademiTrack");
+            OpenUrl("https://github.com/potetskiver/AkademiTrack");
         }
 
         private void OpenUrl(string url)
@@ -802,7 +800,25 @@ github.com/CyberGutta/AkademiTrack";
             }
 
             // The official launch agent identifier (kept for reference)
-            // var officialAgent = "com.CyberBrothers.akademitrack.plist";
+            // var officialAgent = "no.0xd3adbeef.akademitrack.plist";
+
+            // The upstream build's agent (bundle id com.CyberBrothers.akademitrack). Only the
+            // file is deleted, not unloaded: if this process was started by that agent,
+            // "launchctl unload" would kill it. launchd forgets it at the next login, and
+            // the current agent is written by AutoStartManager when settings load.
+            try
+            {
+                var legacyAgent = Path.Combine(launchAgentsPath, "com.CyberBrothers.akademitrack.plist");
+                if (File.Exists(legacyAgent))
+                {
+                    File.Delete(legacyAgent);
+                    Debug.WriteLine("[App] Removed legacy upstream launch agent");
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[App] Failed to remove legacy launch agent: {ex.Message}");
+            }
             
             // Old/duplicate agents to remove
             var duplicateAgents = new[]
