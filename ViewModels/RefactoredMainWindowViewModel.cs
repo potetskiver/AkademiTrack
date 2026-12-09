@@ -183,6 +183,11 @@ namespace AkademiTrack.ViewModels
         public bool IsAutomationRunning => _automationService?.IsRunning ?? false;
         private Timer? _autoStartCheckTimer;
 
+        // True when the current run was started by auto-start (or right after the daily
+        // confirmation), false when the user pressed Start. Only auto-started runs are
+        // stopped again when the daily confirmation goes missing.
+        private volatile bool _startedByAutoStart;
+
         // Daily confirmation
         private bool _isConfirmationNeeded = false;
         public bool IsConfirmationNeeded
@@ -317,7 +322,7 @@ namespace AkademiTrack.ViewModels
             FeideViewModel = new FeideWindowViewModel();
 
             // Initialize Commands
-            StartAutomationCommand = new AsyncRelayCommand(StartAutomationAsync, () => IsAuthenticated && !IsAutomationRunning);
+            StartAutomationCommand = new AsyncRelayCommand(StartAutomationManuallyAsync, () => IsAuthenticated && !IsAutomationRunning);
             StopAutomationCommand = new AsyncRelayCommand(StopAutomationAsync, () => IsAutomationRunning);
             ConfirmPresenceCommand = new AsyncRelayCommand(ConfirmPresenceAsync);
             SkipConfirmationForTodayCommand = new AsyncRelayCommand(SkipConfirmationForTodayAsync);
@@ -744,7 +749,7 @@ namespace AkademiTrack.ViewModels
                         }
                         
                         // If confirmation is needed and automation is running, stop it
-                        if (IsConfirmationNeeded && IsAutomationRunning)
+                        if (IsConfirmationNeeded && IsAutomationRunning && _startedByAutoStart && _settingsService.AutoStartAutomation)
                         {
                             _loggingService.LogWarning("Confirmation lost while automation running - stopping automation");
                             
@@ -1036,10 +1041,7 @@ namespace AkademiTrack.ViewModels
                     {
                         SchoolTimeChecker.InvalidateSchoolHoursCache();
                         
-                        // Clear manual stop flag when school hours change - this allows auto-start to work again
-                        await SchoolTimeChecker.ClearManualStopAsync();
-                        _loggingService.LogInfo("Manual stop flag cleared due to school hours change");
-                        
+                        // A manual stop is kept (it used to be cleared on every school-hours edit).
                         // Perform immediate auto-start check
                         await PerformAutoStartCheckAsync();
                         
@@ -1354,6 +1356,34 @@ namespace AkademiTrack.ViewModels
         #endregion
 
         #region Command Implementations
+        private Task StartAutomationManuallyAsync()
+        {
+            _startedByAutoStart = false;
+            return StartAutomationAsync();
+        }
+
+        /// <summary>
+        /// Starts automation without waiting for it. AutomationService.StartAsync only
+        /// returns when the monitoring loop ends (hours later), so awaiting it from
+        /// startup, timers or the changelog handler blocked them for the whole day.
+        /// </summary>
+        private void StartAutomationInBackground(string reason)
+        {
+            _loggingService.LogInfo($"Starting automation in background: {reason}");
+            _startedByAutoStart = true;
+            _ = Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                try
+                {
+                    await StartAutomationAsync();
+                }
+                catch (Exception ex)
+                {
+                    _loggingService.LogError($"Background automation start failed: {ex.Message}");
+                }
+            });
+        }
+
         private async Task StartAutomationAsync()
         {
             // Don't start automation while changelog is showing
@@ -1623,8 +1653,7 @@ namespace AkademiTrack.ViewModels
                         // Mark as started
                         await SchoolTimeChecker.MarkTodayAsStartedAsync();
 
-                        // Start automation
-                        await StartAutomationAsync();
+                        StartAutomationInBackground("presence confirmed");
                     }
                     else if (IsAutomationRunning)
                     {
@@ -1767,16 +1796,13 @@ namespace AkademiTrack.ViewModels
 
         private void OnSchoolHoursChanged(object? sender, EventArgs e)
         {
-            _loggingService.LogInfo("🕐 School hours changed - clearing manual stop flag and re-checking auto-start");
+            _loggingService.LogInfo("🕐 School hours changed - re-checking auto-start");
             
-            // Clear manual stop flag when school hours change - this allows auto-start to work again
+            // A manual stop is kept (it used to be cleared on every school-hours edit).
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await SchoolTimeChecker.ClearManualStopAsync();
-                    _loggingService.LogInfo("Manual stop flag cleared due to school hours change");
-                    
                     // Perform immediate auto-start check
                     await PerformAutoStartCheckAsync();
                     
@@ -2136,18 +2162,16 @@ namespace AkademiTrack.ViewModels
             {
                 _loggingService.LogInfo("Checking if automation should start after changelog closed");
                 
-                // Check if automation should start now
-                var (shouldStart, reason, _, _, needsConfirmation) = await SchoolTimeChecker.ShouldAutoStartAutomationWithConfirmationAsync(silent: false);
-                
-                if (shouldStart && !needsConfirmation && !IsAutomationRunning)
+                // Before login finishes, InitializeAsync runs the auto-start check itself.
+                if (!IsAuthenticated)
                 {
-                    _loggingService.LogInfo("Starting automation after changelog closed");
-                    await StartAutomationAsync();
+                    _loggingService.LogInfo("Not authenticated yet - auto-start check runs after login");
+                    return;
                 }
-                else
-                {
-                    _loggingService.LogInfo($"Not starting automation after changelog: {reason}");
-                }
+
+                // Run the full check: it also creates the periodic auto-start timer, which
+                // was skipped while the changelog was showing (e.g. after every update).
+                await CheckAutoStartAutomationAsync();
             }
             catch (Exception ex)
             {
@@ -2189,10 +2213,8 @@ namespace AkademiTrack.ViewModels
                     return;
                 }
 
-                // If auto-start is enabled and app is restarting, clear manual stop flag
-                // This handles the case where app crashed while user had manually started automation
-                await SchoolTimeChecker.ClearManualStopAsync();
-                _loggingService.LogInfo("Manual stop flag cleared on app restart (auto-start enabled)");
+                // Note: the manual-stop flag is NOT cleared here. It only lasts for the day,
+                // and clearing it on every check made a manual stop not survive a restart.
 
                 // Use the confirmation-aware method that checks manual stops, completion, and confirmation
                 var (shouldStart, reason, nextStartTime, shouldNotify, needsConfirmation) = await SchoolTimeChecker.ShouldAutoStartAutomationWithConfirmationAsync(silent: false);
@@ -2213,12 +2235,7 @@ namespace AkademiTrack.ViewModels
                     // Mark as started
                     await SchoolTimeChecker.MarkTodayAsStartedAsync();
 
-                    // Must start automation on UI thread
-                    await Dispatcher.UIThread.InvokeAsync(async () =>
-                    {
-                        await Task.Delay(500);
-                        await StartAutomationAsync();
-                    });
+                    StartAutomationInBackground("auto-start check");
                 }
                 else if (IsAutomationRunning)
                 {
@@ -2343,11 +2360,7 @@ namespace AkademiTrack.ViewModels
                     // Mark as started
                     await SchoolTimeChecker.MarkTodayAsStartedAsync();
 
-                    // Start automation on UI thread
-                    await Dispatcher.UIThread.InvokeAsync(async () =>
-                    {
-                        await StartAutomationAsync();
-                    });
+                    StartAutomationInBackground(reason);
                 }
                 else if (shouldStart && IsAutomationRunning)
                 {
@@ -2461,24 +2474,10 @@ namespace AkademiTrack.ViewModels
             try
             {
                 _loggingService.LogInfo("[AUTO-START] Manual refresh triggered - checking status immediately");
-                
-                // Check school hours and potentially auto-start automation
-                bool isSchoolHours = await _automationService.CheckSchoolHoursAsync();
-                
-                if (isSchoolHours && !IsAutomationRunning)
-                {
-                    await _settingsService.LoadSettingsAsync();
-                    if (_settingsService.AutoStartAutomation)
-                    {
-                        _loggingService.LogInfo("Auto-starting automation due to school hours...");
-                        
-                        // waits on UI thread
-                        await Dispatcher.UIThread.InvokeAsync(async () =>
-                        {
-                            await StartAutomationAsync();
-                        });
-                    }
-                }
+
+                // Use the same path as startup so the daily confirmation and a manual stop
+                // are respected (the old school-hours-only check bypassed both).
+                await CheckAutoStartAutomationAsync();
             }
             catch (Exception ex)
             {
@@ -2616,12 +2615,14 @@ namespace AkademiTrack.ViewModels
                 _automationService.StatusChanged -= OnAutomationStatusChanged;
                 _automationService.ProgressUpdated -= OnAutomationProgressUpdated;
                 _automationService.SessionRegistered -= OnSessionRegistered;
+                _userConfirmationService.ConfirmationLost -= OnConfirmationLost;
                 
                 // Unsubscribe from ViewModel events
                 if (SettingsViewModel != null)
                 {
                     SettingsViewModel.CloseRequested -= OnSettingsCloseRequested;
                     SettingsViewModel.CredentialsSaved -= OnCredentialsSaved;
+                    SettingsViewModel.SchoolHoursChanged -= OnSchoolHoursChanged;
                 }
                 
                 if (FeideViewModel != null)

@@ -250,6 +250,12 @@ namespace AkademiTrack.ViewModels
         public void SetCredentials(Services.UserParameters parameters, Dictionary<string, string> cookies)
         {
             _attendanceService.SetCredentials(parameters, cookies);
+
+            // The shared AttendanceDataService (used by the daily confirmation to see whether
+            // today has STU sessions) was never given credentials, so it always fell back to
+            // "assume STU on every school day" and nagged on days without STU.
+            Services.DependencyInjection.ServiceContainer.GetOptionalService<AttendanceDataService>()
+                ?.SetCredentials(parameters, cookies);
         }
 
         public bool IsCacheStale()
