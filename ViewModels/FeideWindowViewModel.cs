@@ -279,8 +279,13 @@ namespace AkademiTrack.ViewModels
                         // Check if error message contains tracking/reference numbers and clean it up
                         var rawError = testResult.ErrorMessage;
                         
+                        // Detailed login diagnostics (step, page, details, screenshot) are shown as-is
+                        if (rawError.StartsWith("Innlogging feilet under:", StringComparison.Ordinal))
+                        {
+                            errorMsg = rawError;
+                        }
                         // Remove tracking numbers (Sporingsnummer), reference IDs, and technical details
-                        if (rawError.Contains("Sporingsnummer", StringComparison.OrdinalIgnoreCase) ||
+                        else if (rawError.Contains("Sporingsnummer", StringComparison.OrdinalIgnoreCase) ||
                             rawError.Contains("tracking", StringComparison.OrdinalIgnoreCase) ||
                             rawError.Contains("reference", StringComparison.OrdinalIgnoreCase) ||
                             rawError.Contains("ID:", StringComparison.OrdinalIgnoreCase))

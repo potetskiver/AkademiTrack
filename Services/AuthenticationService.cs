@@ -177,12 +177,89 @@ namespace AkademiTrack.Services
             }
         }
 
+        /// <summary>Text of the first visible, non-empty error message on the page, or null.</summary>
+        private static string? VisibleErrorText(IWebDriver driver)
+        {
+            try
+            {
+                foreach (var element in driver.FindElements(By.CssSelector(".error, .alert-danger, [class*='error'], [role='alert']")))
+                {
+                    try
+                    {
+                        if (element.Displayed && !string.IsNullOrWhiteSpace(element.Text))
+                            return element.Text.Trim();
+                    }
+                    catch (StaleElementReferenceException) { }
+                }
+            }
+            catch (WebDriverException) { }
+            return null;
+        }
+
+        /// <summary>
+        /// Multi-line, copyable description of a failed login: the step, the page it was on,
+        /// what went wrong, and where a screenshot of that page was saved. The screenshot goes
+        /// to the app's private data folder (owner-only), overwriting the previous one.
+        /// </summary>
+        private static string DescribeFailure(string step, IWebDriver? driver, string detail)
+        {
+            var lines = new List<string>
+            {
+                $"Innlogging feilet under: {step}",
+                $"Side: {(driver != null ? DescribePage(driver) : "ingen (Chrome startet ikke)")}",
+                $"Detaljer: {detail}",
+            };
+
+            if (driver is ITakesScreenshot screenshotDriver)
+            {
+                try
+                {
+                    var dir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        "AkademiTrack", "debug");
+                    Directory.CreateDirectory(dir);
+                    var path = Path.Combine(dir, "login-failure.png");
+                    screenshotDriver.GetScreenshot().SaveAsFile(path);
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                    }
+                    lines.Add($"Skjermbilde: {path}");
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[SELENIUM] Could not save failure screenshot: {ex.Message}");
+                }
+            }
+
+            var message = string.Join("\n", lines);
+            Debug.WriteLine($"[SELENIUM] {message}");
+            return message;
+        }
+
+        /// <summary>"host/path (title)" of the current page, without query string.</summary>
+        private static string DescribePage(IWebDriver driver)
+        {
+            try
+            {
+                var uri = new Uri(driver.Url);
+                return $"{uri.Host}{uri.AbsolutePath} ({driver.Title})";
+            }
+            catch
+            {
+                return "ukjent";
+            }
+        }
+
         private async Task<AuthenticationResult> PerformSeleniumLoginAsync()
         {
             // Run the entire Selenium automation on a background thread to avoid UI freezing
             return await Task.Run(async () =>
             {
                 ChromeDriver? driver = null;
+                // Which step the login is on, reported when it fails.
+                var step = "starter Chrome";
 
                 try
                 {
@@ -216,12 +293,14 @@ namespace AkademiTrack.Services
                     driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(30);
 
                     Debug.WriteLine("[SELENIUM] Navigating to login page");
+                    step = "åpner iSkole-innloggingen";
                     driver.Navigate().GoToUrl("https://iskole.net/elev/?ojr=login");
                     Debug.WriteLine($"[SELENIUM] Current URL after navigation: {driver.Url}");
                     Debug.WriteLine($"[SELENIUM] Page title: {driver.Title}");
 
                     // Click FEIDE button
                     Debug.WriteLine("[SELENIUM] Clicking FEIDE button");
+                    step = "finner Feide-knappen på iSkole";
                     var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(15));
                     
                     // Wait for page to be fully loaded
@@ -303,12 +382,14 @@ namespace AkademiTrack.Services
 
                     // Handle organization selection - click search input first to activate the list
                     Debug.WriteLine("[SELENIUM] Selecting organization from list");
+                    step = "venter på skolevalg hos Feide";
                     
                     // Wait for the organization page to be fully loaded
                     wait.Until(d => d.FindElements(By.Id("org_selector_filter")).Count > 0);
                     
                     // CLICK THE INPUT FIELD TO ACTIVATE THE SCHOOL LIST (same method as username/password)
                     Debug.WriteLine("[SELENIUM] Clicking search input to activate school list");
+                    step = "velger skole hos Feide";
                     var searchInput = wait.Until(d => {
                         try {
                             var element = d.FindElement(By.Id("org_selector_filter"));
@@ -452,6 +533,7 @@ namespace AkademiTrack.Services
 
                     // Fill login form
                     Debug.WriteLine("[SELENIUM] Filling login form");
+                    step = "fyller inn brukernavn og passord";
                     var usernameField = wait.Until(d => {
                         try {
                             var element = d.FindElement(By.Id("username"));
@@ -490,15 +572,17 @@ namespace AkademiTrack.Services
 
                     // Wait for success - check for successful login redirect
                     Debug.WriteLine("[SELENIUM] Waiting for login success...");
+                    step = "venter på retur til iSkole etter innlogging";
                     var loginWait = new WebDriverWait(driver, TimeSpan.FromSeconds(45));
                     
                     try
                     {
-                        // Wait for either success URL or error condition
-                        loginWait.Until(d => 
-                            d.Url.Contains("isFeideinnlogget=true") || 
-                            d.Url.Contains("error") ||
-                            d.FindElements(By.CssSelector(".error, .alert-danger, [class*='error']")).Count > 0
+                        // Wait for the success URL or a *visible* error message. Pages often
+                        // contain hidden error containers; matching those ended the wait at once
+                        // and reported "wrong password" while the redirect was still running.
+                        loginWait.Until(d =>
+                            d.Url.Contains("isFeideinnlogget=true") ||
+                            VisibleErrorText(d) != null
                         );
                     }
                     catch (WebDriverTimeoutException)
@@ -514,6 +598,7 @@ namespace AkademiTrack.Services
                     if (currentUrl.Contains("isFeideinnlogget=true"))
                     {
                         Debug.WriteLine("[SELENIUM] Login successful");
+                        step = "henter informasjonskapsler og brukerdata";
                         
                         // Wait for page to fully load after successful login
                         wait.Until(d => ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState")?.Equals("complete") == true);
@@ -530,17 +615,21 @@ namespace AkademiTrack.Services
                     }
                     else
                     {
-                        // Check for error messages
-                        var errorElements = driver.FindElements(By.CssSelector(".error, .alert-danger, [class*='error']"));
-                        if (errorElements.Count > 0)
+                        var errorText = VisibleErrorText(driver);
+                        if (errorText != null)
                         {
-                            var errorText = errorElements.First().Text;
                             Debug.WriteLine($"[SELENIUM] Login error detected: {errorText}");
-                            return AuthenticationResult.CreateFailed($"Login feilet: {errorText}");
+                            return AuthenticationResult.CreateFailed(DescribeFailure(step, driver, $"Siden viser feilmelding: {errorText}"));
                         }
                     }
-                    
-                    return AuthenticationResult.CreateFailed("Login feilet - kanskje feil passord eller brukernavn");
+
+                    // Say where the login ended up (host + path + title only, no tokens),
+                    // so a changed Feide page or an extra step (e.g. MFA) can be told apart
+                    // from a wrong password.
+                    return AuthenticationResult.CreateFailed(DescribeFailure(step, driver,
+                        currentUrl.Contains("isFeideinnlogget=true")
+                            ? "Innlogget, men fant ikke informasjonskapsler eller brukerdata"
+                            : "Kom ikke tilbake til iSkole innen 45 sekunder (feil passord, nytt steg som tofaktor, eller endret side)"));
                 }
                 catch (Exception ex)
                 {
@@ -573,26 +662,10 @@ namespace AkademiTrack.Services
                         Debug.WriteLine($"[Analytics] Failed to log Selenium error: {analyticsEx.Message}");
                     }
                     
-                    // Screenshot of the Feide page (shows the email) - debug builds only,
-                    // since it lands in the shared temp folder and is never cleaned up.
-#if DEBUG
-                    try
-                    {
-                        if (driver != null)
-                        {
-                            var screenshot = ((ITakesScreenshot)driver).GetScreenshot();
-                            var screenshotPath = Path.Combine(Path.GetTempPath(), $"selenium_error_{DateTime.Now:yyyyMMdd_HHmmss}.png");
-                            screenshot.SaveAsFile(screenshotPath);
-                            Debug.WriteLine($"[SELENIUM] Screenshot saved to: {screenshotPath}");
-                        }
-                    }
-                    catch (Exception screenshotEx)
-                    {
-                        Debug.WriteLine($"[SELENIUM] Failed to take screenshot: {screenshotEx.Message}");
-                    }
-#endif
-                    
-                    return AuthenticationResult.CreateFailed($"Browser login error: {ex.Message}");
+                    var exceptionText = ex.Message.Split('\n')[0].Trim();
+                    if (exceptionText.Length > 200) exceptionText = exceptionText[..200] + "…";
+                    return AuthenticationResult.CreateFailed(DescribeFailure(step, driver,
+                        $"{errorCode} {ex.GetType().Name}: {exceptionText}"));
                 }
                 finally
                 {
