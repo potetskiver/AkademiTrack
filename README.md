@@ -94,37 +94,29 @@ AkademiTrack is a desktop automation tool designed for students at Akademiet sch
 
 ## 📥 Installation
 
+Download from the [releases](../../releases) page.
+
 ### Windows
 
-**Option 1: Standalone Executable (Recommended)**
-1. Download `AkademiTrack.exe` from [releases](https://github.com/CyberGutta/AkademiTrack/releases)
-2. Run the single-file executable - no installation required!
-
-**Option 2: Portable ZIP**
-1. Download `AkademiTrack-win-Portable.zip` from [releases](https://github.com/CyberGutta/AkademiTrack/releases)
-2. Extract to your preferred location
-3. Run `AkademiTrack.exe`
+1. Download `AkademiTrack-<version>-win-x64.exe` (single file, no installation needed),
+   or `AkademiTrack-<version>-win-x64-Setup.exe` for an installer.
+2. Run it. Windows SmartScreen may warn because the file is not code-signed: choose
+   **More info → Run anyway**.
 
 ### macOS
 
-1. Download `AkademiTrack-osx-Setup.pkg` from [releases](https://github.com/CyberGutta/AkademiTrack/releases)
-2. Install the package and launch from Applications
-3. If macOS blocks the app, remove quarantine:
+1. Download `AkademiTrack-<version>-mac-arm64.zip` (Apple Silicon) or `-mac-x64.zip` (Intel).
+2. Unzip and move `AkademiTrack.app` to Applications.
+3. Builds without an Apple Developer ID are ad-hoc signed, so macOS blocks the first launch.
+   Remove the quarantine flag once:
    ```bash
-   xattr -cr /Applications/AkademiTrack.app
+   xattr -dr com.apple.quarantine /Applications/AkademiTrack.app
    ```
 
 ### Linux
 
-1. Download `AkademiTrack.AppImage` from [releases](https://github.com/CyberGutta/AkademiTrack/releases)
-2. Make executable:
-   ```bash
-   chmod +x ./AkademiTrack.AppImage
-   ```
-3. Run:
-   ```bash
-   ./AkademiTrack.AppImage
-   ```
+1. Download and extract `AkademiTrack-<version>-linux-x64.tar.gz` (or use the `.AppImage` if provided).
+2. Run `./AkademiTrack`.
 
 **Note:** ChromeDriver is automatically downloaded and managed by the app on first run.
 
@@ -204,15 +196,34 @@ Read our [Security Policy](SECURITY.md) for vulnerability reporting.
 
 ### Setup
 
-```bash
-# Clone repository
-git clone https://github.com/CyberGutta/AkademiTrack.git
-cd AkademiTrack
+Requires the [.NET 10 SDK](https://dot.net). On macOS also Xcode or the Xcode Command Line
+Tools (`xcode-select --install`): the small native helpers in `Native/macOS` are compiled
+from source as part of the build. The repository contains no prebuilt binaries.
 
-# Build and run
-dotnet restore
-dotnet build
+```bash
+git clone <this repository>
+cd AkademiTrack
 dotnet run
+```
+
+### Release builds
+
+`build.py` (Python 3.9+, no dependencies) builds everything:
+
+```bash
+python3 build.py                 # current OS
+python3 build.py all             # mac (on a Mac) + windows + linux
+python3 build.py mac --dmg       # add --arch x64 for Intel Macs
+python3 build.py windows --installer   # installer needs Inno Setup 6, on Windows
+python3 build.py linux --appimage      # needs appimagetool
+```
+
+Output lands in `dist/<version>/`. macOS builds are ad-hoc signed by default, which needs no
+Apple account. With an Apple Developer ID you can sign and notarize:
+
+```bash
+xcrun notarytool store-credentials my-profile --apple-id <id> --team-id <team>   # once
+python3 build.py mac --sign "Developer ID Application: Name (TEAMID)" --notarize my-profile
 ```
 
 ### Contributing

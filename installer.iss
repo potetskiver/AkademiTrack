@@ -1,8 +1,15 @@
 ; AkademiTrack Inno Setup Script
-; Creates a Windows installer for AkademiTrack
+; Creates a Windows installer for AkademiTrack.
+; Run through build.py:  python build.py windows --installer
+; (it passes /DMyAppVersion=<version> /DSourceDir=<publish folder>)
 
 #define MyAppName "AkademiTrack"
-#define MyAppVersion "1.2.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "0.0.0"
+#endif
+#ifndef SourceDir
+  #define SourceDir "artifacts\publish\win-x64"
+#endif
 #define MyAppPublisher "CyberBrothersHQ"
 #define MyAppURL "https://cybergutta.github.io/AkademietTrack"
 #define MyAppExeName "AkademiTrack.exe"
@@ -46,8 +53,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startupicon"; Description: "Start with Windows"; GroupDescription: "Startup Options:"; Flags: unchecked
 
 [Files]
-Source: "publish-win\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "publish-win\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

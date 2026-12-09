@@ -3,24 +3,26 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>AkademiTrack (Alerts)</string>
+	<string>AkademiTrack</string>
+	<key>CFBundleName</key>
+	<string>AkademiTrack</string>
 	<key>CFBundleExecutable</key>
-	<string>AkademiTrackHelper</string>
+	<string>AkademiTrackNotifier</string>
 	<key>CFBundleIconFile</key>
 	<string>Icon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.cyberbrothershq.akademitrack.alerts</string>
-	<key>CFBundleName</key>
-	<string>AkademiTrack (Alerts)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
 	<key>CFBundleVersion</key>
-	<string>1.3.0</string>
+	<string>__VERSION__</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
 	<key>LSBackgroundOnly</key>
 	<true/>
 	<key>LSUIElement</key>
-	<true/>
-	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>

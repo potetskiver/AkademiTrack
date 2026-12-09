@@ -71,16 +71,12 @@ namespace AkademiTrack.Services
         {
             try
             {
-                string helperPath;
-
-                var bundledPath = Path.Combine(AppContext.BaseDirectory, "AkademiTrackHelper.app", "Contents", "MacOS", "AkademiTrackHelper");
-                var devPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Helpers", "AkademiTrack.app", "Contents", "MacOS", "AkademiTrackHelper");
-
-                helperPath = File.Exists(bundledPath) ? bundledPath : devPath;
+                // Built from Native/macOS/AkademiNotify.m
+                var helperPath = Path.Combine(AppContext.BaseDirectory, "Helpers", "AkademiTrackNotifier.app", "Contents", "MacOS", "AkademiTrackNotifier");
 
                 if (!File.Exists(helperPath))
                 {
-                    Console.WriteLine("AkademiTrackHelper not found");
+                    Console.WriteLine("AkademiTrackNotifier not found");
                     return Task.CompletedTask;
                 }
 
@@ -126,7 +122,7 @@ namespace AkademiTrack.Services
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to launch AkademiTrackHelper: {ex.Message}");
+                Console.WriteLine($"Failed to launch AkademiTrackNotifier: {ex.Message}");
             }
             
             return Task.CompletedTask;

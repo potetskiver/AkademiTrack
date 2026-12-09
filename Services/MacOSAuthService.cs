@@ -13,7 +13,8 @@ namespace AkademiTrack.Services
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
                 return false;
 
-            var helperPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Helpers", "AkademiAuth");
+            // Built from Native/macOS/AkademiAuth.m
+            var helperPath = Path.Combine(AppContext.BaseDirectory, "Helpers", "AkademiAuth");
 
             if (!File.Exists(helperPath))
                 return false;
@@ -29,6 +30,8 @@ namespace AkademiTrack.Services
                     CreateNoWindow = true
                 }
             };
+            if (!string.IsNullOrWhiteSpace(reason))
+                process.StartInfo.ArgumentList.Add(reason);
 
             process.Start();
             await process.WaitForExitAsync();

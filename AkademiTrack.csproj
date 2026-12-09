@@ -5,6 +5,14 @@
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net10.0</TargetFramework>
+		<!--
+			Windows builds (dotnet publish -r win-*, or building on Windows) use the Windows TFM
+			so Windows Hello (UserConsentVerifier) can be called in-process, with no helper exe.
+			EnableWindowsTargeting lets those builds run from macOS/Linux too.
+		-->
+		<TargetFramework Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">net10.0-windows10.0.19041.0</TargetFramework>
+		<SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-windows'))">10.0.17763.0</SupportedOSPlatformVersion>
+		<EnableWindowsTargeting>true</EnableWindowsTargeting>
 		<Nullable>enable</Nullable>
 		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
@@ -58,20 +66,32 @@
 	<ItemGroup>
 	  <Content Include="Assets\AT-Transparrent72.ico" />
 	</ItemGroup>
-	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64' Or '$(RuntimeIdentifier)' == 'osx-arm64' Or ($([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::OSX))) And '$(RuntimeIdentifier)' == '')">
-		<Content Include="Assets/Helpers/AkademiAuth">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<None Include="Assets/Helpers/AkademiTrack.app\**\*">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
-	<ItemGroup Condition="'$(OS)' == 'Windows_NT'">
-		<Content Include="Assets/Helpers/WinHelloAuth.exe">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<CopyToPublishDirectory>Always</CopyToPublishDirectory>
-		</Content>
-	</ItemGroup>
+
+	<!--
+		macOS helpers are built from source (Native/macOS) on every macOS build; there are
+		no prebuilt binaries in the repo. They end up in the output as:
+		  Helpers/AkademiTrackNotifier.app   notifications with AkademiTrack's name and icon
+		  Helpers/AkademiAuth                Touch ID / password check
+		Needs Xcode or the Xcode Command Line Tools.
+	-->
+	<PropertyGroup>
+		<BuildMacHelpers Condition="'$(BuildMacHelpers)' == '' And $([MSBuild]::IsOSPlatform('OSX')) And ('$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('osx')))">true</BuildMacHelpers>
+		<MacHelpersDir>$(MSBuildProjectDirectory)/obj/native/macos/</MacHelpersDir>
+	</PropertyGroup>
+	<Target Name="BuildMacHelpers" Condition="'$(BuildMacHelpers)' == 'true'" BeforeTargets="AssignTargetPaths"
+			Inputs="Native/macOS/build.sh;Native/macOS/AkademiNotify.m;Native/macOS/AkademiAuth.m;Native/macOS/Notifier-Info.plist;Assets/AT-1024.icns;$(MSBuildProjectFullPath)"
+			Outputs="$(MacHelpersDir)out/AkademiAuth">
+		<Exec Command="/bin/bash &quot;$(MSBuildProjectDirectory)/Native/macOS/build.sh&quot; &quot;$(MacHelpersDir)out&quot; &quot;$(Version)&quot;" />
+	</Target>
+	<Target Name="IncludeMacHelpers" Condition="'$(BuildMacHelpers)' == 'true'" AfterTargets="BuildMacHelpers" BeforeTargets="AssignTargetPaths">
+		<ItemGroup>
+			<_MacHelperFile Include="$(MacHelpersDir)out/**/*" />
+			<Content Include="@(_MacHelperFile)"
+					 Link="Helpers/%(_MacHelperFile.RecursiveDir)%(_MacHelperFile.Filename)%(_MacHelperFile.Extension)"
+					 CopyToOutputDirectory="PreserveNewest"
+					 CopyToPublishDirectory="PreserveNewest" />
+		</ItemGroup>
+	</Target>
 	
 	<ItemGroup>
 		<!-- Not used directly: pins the transitive AngleSharp from WebDriverManager above the vulnerable 1.1.2 (GHSA-pgww-w46g-26qg) -->
@@ -92,6 +112,5 @@
 		<PackageReference Include="WebDriverManager" Version="2.17.7" />
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.10" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="Velopack" Version="1.2.0" />
 	</ItemGroup>
 </Project>
