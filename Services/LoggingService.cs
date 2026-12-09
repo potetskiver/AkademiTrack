@@ -124,6 +124,11 @@ namespace AkademiTrack.Services
             AddLog(message, "DEBUG");
         }
 
+        // AKADEMITRACK_LOG_CONSOLE=1 also writes the activity log to stderr (for troubleshooting
+        // from a terminal; the log is otherwise only kept in memory).
+        private static readonly bool EchoToConsole =
+            Environment.GetEnvironmentVariable("AKADEMITRACK_LOG_CONSOLE") == "1";
+
         private void AddLog(string message, string level)
         {
             var logEntry = new LogEntry
@@ -132,6 +137,9 @@ namespace AkademiTrack.Services
                 Level = level,
                 Message = message
             };
+
+            if (EchoToConsole)
+                Console.Error.WriteLine($"{logEntry.Timestamp:HH:mm:ss} [{level}] {message}");
 
             Dispatcher.UIThread.Post(() =>
             {
