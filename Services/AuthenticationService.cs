@@ -177,6 +177,53 @@ namespace AkademiTrack.Services
             }
         }
 
+        /// <summary>
+        /// True when the browser is on iSkole after login. The old iSkole redirected to a URL
+        /// with "isFeideinnlogget=true"; the redesigned one (late 2026) does not, so also accept
+        /// any iskole.net page that is not a login page once a JSESSIONID session cookie exists.
+        /// </summary>
+        private static bool IsLoggedInIskolePage(IWebDriver driver)
+        {
+            try
+            {
+                var url = driver.Url;
+                if (url.Contains("isFeideinnlogget=true"))
+                    return true;
+
+                var uri = new Uri(url);
+                var onIskole = uri.Host.Equals("iskole.net", StringComparison.OrdinalIgnoreCase)
+                    || uri.Host.EndsWith(".iskole.net", StringComparison.OrdinalIgnoreCase);
+                var onLoginPage = uri.Query.Contains("ojr=login", StringComparison.OrdinalIgnoreCase)
+                    || uri.AbsolutePath.Contains("login", StringComparison.OrdinalIgnoreCase);
+                if (!onIskole || onLoginPage)
+                    return false;
+
+                return driver.Manage().Cookies.AllCookies.Any(c =>
+                    c.Name == "JSESSIONID" && c.Domain?.Contains("iskole.net") == true);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Names (not values) of the browser's cookies, for diagnostics.</summary>
+        private static string CookieNames(IWebDriver driver)
+        {
+            try
+            {
+                var names = driver.Manage().Cookies.AllCookies
+                    .Select(c => $"{c.Name}@{c.Domain}")
+                    .Distinct()
+                    .ToList();
+                return names.Count == 0 ? "ingen" : string.Join(", ", names);
+            }
+            catch
+            {
+                return "ukjent";
+            }
+        }
+
         /// <summary>Text of the first visible, non-empty error message on the page, or null.</summary>
         private static string? VisibleErrorText(IWebDriver driver)
         {
@@ -581,7 +628,7 @@ namespace AkademiTrack.Services
                         // contain hidden error containers; matching those ended the wait at once
                         // and reported "wrong password" while the redirect was still running.
                         loginWait.Until(d =>
-                            d.Url.Contains("isFeideinnlogget=true") ||
+                            IsLoggedInIskolePage(d) ||
                             VisibleErrorText(d) != null
                         );
                     }
@@ -595,7 +642,7 @@ namespace AkademiTrack.Services
                     var currentUrl = driver.Url;
                     Debug.WriteLine($"[SELENIUM] Final URL: {currentUrl}");
                     
-                    if (currentUrl.Contains("isFeideinnlogget=true"))
+                    if (IsLoggedInIskolePage(driver))
                     {
                         Debug.WriteLine("[SELENIUM] Login successful");
                         step = "henter informasjonskapsler og brukerdata";
@@ -627,8 +674,8 @@ namespace AkademiTrack.Services
                     // so a changed Feide page or an extra step (e.g. MFA) can be told apart
                     // from a wrong password.
                     return AuthenticationResult.CreateFailed(DescribeFailure(step, driver,
-                        currentUrl.Contains("isFeideinnlogget=true")
-                            ? "Innlogget, men fant ikke informasjonskapsler eller brukerdata"
+                        IsLoggedInIskolePage(driver)
+                            ? $"Innlogget på iSkole, men henting av brukerdata feilet. {_lastParamsDiagnostic}"
                             : "Kom ikke tilbake til iSkole innen 45 sekunder (feil passord, nytt steg som tofaktor, eller endret side)"));
                 }
                 catch (Exception ex)
@@ -698,8 +745,12 @@ namespace AkademiTrack.Services
             }
         }
 
+        // Why the last ExtractUserParametersAsync failed; shown in the login failure message.
+        private string _lastParamsDiagnostic = "";
+
         private async Task<UserParameters?> ExtractUserParametersAsync(ChromeDriver driver)
         {
+            _lastParamsDiagnostic = "";
             try
             {
                 Debug.WriteLine("[PARAMS] Starting parameter extraction from VoUserData API");
@@ -712,6 +763,7 @@ namespace AkademiTrack.Services
                 var jsessionId = cookieDict.GetValueOrDefault("JSESSIONID", "");
                 if (string.IsNullOrEmpty(jsessionId))
                 {
+                    _lastParamsDiagnostic = $"Ingen JSESSIONID. Informasjonskapsler: {CookieNames(driver)}";
                     Debug.WriteLine("[PARAMS] No JSESSIONID found");
                     return FallbackParameterExtraction();
                 }
@@ -743,6 +795,7 @@ namespace AkademiTrack.Services
                 
                 if (!response.IsSuccessStatusCode)
                 {
+                    _lastParamsDiagnostic = $"VoUserData svarte {(int)response.StatusCode} {response.StatusCode}. Informasjonskapsler: {CookieNames(driver)}";
                     Debug.WriteLine($"[PARAMS] VoUserData API failed: {response.StatusCode}");
                     Debug.WriteLine($"[PARAMS] Response content: {content}");
                     return FallbackParameterExtraction();
@@ -757,11 +810,13 @@ namespace AkademiTrack.Services
                     return parameters;
                 }
                 
+                _lastParamsDiagnostic = $"VoUserData svarte, men uten skole-/fylke-/periode-ID ({content.Length} tegn).";
                 Debug.WriteLine("[PARAMS] VoUserData didn't provide complete parameters, trying fallback");
                 return FallbackParameterExtraction();
             }
             catch (Exception ex)
             {
+                _lastParamsDiagnostic = $"VoUserData-feil: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}";
                 Debug.WriteLine($"[PARAMS] VoUserData extraction failed: {ex.Message}");
                 Debug.WriteLine($"[PARAMS] Stack trace: {ex.StackTrace}");
                 return FallbackParameterExtraction();
