@@ -466,7 +466,8 @@ namespace AkademiTrack
                                             var mainViewModel = mainWindow.DataContext as ViewModels.RefactoredMainWindowViewModel;
                                             if (mainViewModel != null)
                                             {
-                                                Debug.WriteLine("[App] Changelog closed");
+                                                Debug.WriteLine("[App] Checking if automation should start after changelog closed");
+                                                await mainViewModel.CheckAutoStartAfterChangelogAsync();
                                             }
                                         }
                                         catch (Exception ex)

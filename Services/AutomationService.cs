@@ -337,7 +337,7 @@ namespace AkademiTrack.Services
         {
             try
             {
-                var result = await SchoolTimeChecker.ShouldStartAutomationAsync();
+                var result = await SchoolTimeChecker.ShouldAutoStartAutomationAsync();
                 return result.shouldStart;
             }
             catch (Exception ex)
