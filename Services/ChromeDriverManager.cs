@@ -286,10 +286,9 @@ namespace AkademiTrack.Services
                     {
                         options = new ChromeOptions();
                         options.AddArgument("--headless=new");
-                        options.AddArgument("--no-sandbox");
+                        AddNoSandboxIfRequired(options);
                         options.AddArgument("--disable-dev-shm-usage");
                         options.AddArgument("--disable-gpu");
-                        options.AddArgument("--disable-web-security");
                         options.AddArgument("--disable-features=VizDisplayCompositor");
                         options.AddArgument("--disable-extensions");
                         options.AddArgument("--disable-plugins");
@@ -647,6 +646,18 @@ namespace AkademiTrack.Services
         /// <summary>
         /// Create a configured ChromeDriver instance for automation
         /// </summary>
+        /// <summary>
+        /// Chrome refuses to start as root on Linux without --no-sandbox. Everywhere
+        /// else keep the sandbox on.
+        /// </summary>
+        private static void AddNoSandboxIfRequired(ChromeOptions options)
+        {
+            if (OperatingSystem.IsLinux() && Environment.UserName == "root")
+            {
+                options.AddArgument("--no-sandbox");
+            }
+        }
+
         public static ChromeDriver CreateChromeDriver(bool headless = true, string? downloadPath = null)
         {
             // Ensure cache is initialized before creating driver
@@ -668,28 +679,12 @@ namespace AkademiTrack.Services
                 options.AddArgument("--disable-features=Translate");
             }
             
-            // Security and performance options
-            options.AddArgument("--no-sandbox");
+            // Performance options. Removed: --disable-web-security (turned off the
+            // same-origin policy while the Feide password is typed) and the
+            // unconditional sandbox opt-out; see AddNoSandboxIfRequired.
+            AddNoSandboxIfRequired(options);
             options.AddArgument("--disable-dev-shm-usage");
             options.AddArgument("--disable-gpu");
-            options.AddArgument("--disable-web-security");
-            options.AddArgument("--disable-features=VizDisplayCompositor");
-            options.AddArgument("--disable-extensions");
-            options.AddArgument("--disable-plugins");
-            options.AddArgument("--disable-default-apps");
-            options.AddArgument("--disable-background-timer-throttling");
-            options.AddArgument("--disable-backgrounding-occluded-windows");
-            options.AddArgument("--disable-renderer-backgrounding");
-            options.AddArgument("--disable-background-networking");
-            options.AddArgument("--no-first-run");
-            options.AddArgument("--no-default-browser-check");
-            options.AddArgument("--disable-ipc-flooding-protection");
-            
-            // Security and performance options
-            options.AddArgument("--no-sandbox");
-            options.AddArgument("--disable-dev-shm-usage");
-            options.AddArgument("--disable-gpu");
-            options.AddArgument("--disable-web-security");
             options.AddArgument("--disable-features=VizDisplayCompositor");
             options.AddArgument("--disable-extensions");
             options.AddArgument("--disable-plugins");

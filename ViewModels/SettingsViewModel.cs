@@ -88,49 +88,41 @@ public class AppSettings
             return false;
         }
 
-#if WINDOWS
-using Microsoft.Win32;
-#endif
-
+        // Was "#if WINDOWS", a symbol that is never defined, so autostart silently
+        // did nothing on Windows. Use a runtime check instead.
         private static bool IsAutoStartEnabledWindows()
         {
-#if WINDOWS
-    try
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", false);
-        var value = key?.GetValue(AppName)?.ToString();
-        return !string.IsNullOrEmpty(value);
-    }
-    catch { return false; }
-#else
-            return false; // Not supported on non-Windows
-#endif
+            if (!OperatingSystem.IsWindows()) return false;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", false);
+                var value = key?.GetValue(AppName)?.ToString();
+                return !string.IsNullOrEmpty(value);
+            }
+            catch { return false; }
         }
 
         private static bool SetAutoStartWindows(bool enable)
         {
-#if WINDOWS
-    try
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-        if (key == null) return false;
+            if (!OperatingSystem.IsWindows()) return false;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
+                if (key == null) return false;
 
-        if (enable)
-        {
-            var exePath = Environment.ProcessPath ?? Assembly.GetExecutingAssembly().Location;
-            if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath)) return false;
-            key.SetValue(AppName, $"\"{exePath}\"", RegistryValueKind.String);
-        }
-        else
-        {
-            key.DeleteValue(AppName, false);
-        }
-        return true;
-    }
-    catch { return false; }
-#else
-            return false;
-#endif
+                if (enable)
+                {
+                    var exePath = Environment.ProcessPath ?? Assembly.GetExecutingAssembly().Location;
+                    if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath)) return false;
+                    key.SetValue(AppName, $"\"{exePath}\"", RegistryValueKind.String);
+                }
+                else
+                {
+                    key.DeleteValue(AppName, false);
+                }
+                return true;
+            }
+            catch { return false; }
         }
 
         private static bool IsAutoStartEnabledMacOS()
@@ -2027,6 +2019,25 @@ Terminal=false
             }
         }
 
+        /// <summary>
+        /// Decides what the uninstaller may delete: the containing folder only if it is
+        /// clearly AkademiTrack's own install folder, otherwise just the executable.
+        /// </summary>
+        private static (string path, bool isDirectory) GetUninstallTarget(string exePath)
+        {
+            var appDir = Path.GetDirectoryName(exePath);
+            if (string.IsNullOrEmpty(appDir))
+                return (exePath, false);
+
+            var dirName = Path.GetFileName(Path.TrimEndingDirectorySeparator(appDir));
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var isOwnFolder = dirName.Contains("AkademiTrack", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Path.TrimEndingDirectorySeparator(appDir), Path.TrimEndingDirectorySeparator(home), StringComparison.OrdinalIgnoreCase)
+                && Path.GetPathRoot(appDir) != appDir;
+
+            return isOwnFolder ? (appDir, true) : (exePath, false);
+        }
+
         private async Task UninstallOnWindowsAsync(string exePath)
         {
             try
@@ -2036,8 +2047,13 @@ Terminal=false
                 var tempDir = Path.GetTempPath();
                 var scriptPath = Path.Combine(tempDir, "akademitrack_uninstall.bat");
 
-                // Get the app directory (everything in the installation folder)
-                var appDir = Path.GetDirectoryName(exePath);
+                // Only remove the whole folder when it is AkademiTrack's own folder.
+                // A portable single-file exe run from e.g. Downloads must not take
+                // the rest of that folder with it.
+                var (target, isDirectory) = GetUninstallTarget(exePath);
+                var deleteCommand = isDirectory
+                    ? $@"rd /s /q ""{target}"" >nul 2>nul"
+                    : $@"del /f /q ""{target}"" >nul 2>nul";
 
                 var scriptContent = $@"@echo off
         REM AkademiTrack Uninstall Script - Silent Background Execution
@@ -2045,8 +2061,8 @@ Terminal=false
         REM Wait for app to close
         timeout /t 3 /nobreak >nul 2>nul
 
-        REM Delete the entire application directory
-        rd /s /q ""{appDir}"" >nul 2>nul
+        REM Delete the application
+        {deleteCommand}
 
         REM Delete this script
         del ""%~f0"" >nul 2>nul
@@ -2083,7 +2099,14 @@ Terminal=false
                 var tempDir = Path.GetTempPath();
                 var scriptPath = Path.Combine(tempDir, "akademitrack_uninstall.sh");
 
-                var appDir = Path.GetDirectoryName(appPath);
+                // An AppImage runs from a temporary mount; delete the AppImage file itself.
+                var appImage = Environment.GetEnvironmentVariable("APPIMAGE");
+                var (target, isDirectory) = !string.IsNullOrEmpty(appImage) && File.Exists(appImage)
+                    ? (appImage, false)
+                    : GetUninstallTarget(appPath);
+                var deleteCommand = isDirectory
+                    ? $@"rm -rf ""{target}"" 2>/dev/null"
+                    : $@"rm -f ""{target}"" 2>/dev/null";
 
                 var scriptContent = $@"#!/bin/bash
         # AkademiTrack Uninstall Script - Silent Background Execution
@@ -2091,8 +2114,8 @@ Terminal=false
         # Wait for app to close
         sleep 3
 
-        # Delete the application directory
-        rm -rf ""{appDir}"" 2>/dev/null
+        # Delete the application
+        {deleteCommand}
 
         # Delete this script
         rm -f ""$0"" 2>/dev/null

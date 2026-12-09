@@ -573,7 +573,9 @@ namespace AkademiTrack.Services
                         Debug.WriteLine($"[Analytics] Failed to log Selenium error: {analyticsEx.Message}");
                     }
                     
-                    // Take a screenshot for debugging
+                    // Screenshot of the Feide page (shows the email) - debug builds only,
+                    // since it lands in the shared temp folder and is never cleaned up.
+#if DEBUG
                     try
                     {
                         if (driver != null)
@@ -588,6 +590,7 @@ namespace AkademiTrack.Services
                     {
                         Debug.WriteLine($"[SELENIUM] Failed to take screenshot: {screenshotEx.Message}");
                     }
+#endif
                     
                     return AuthenticationResult.CreateFailed($"Browser login error: {ex.Message}");
                 }

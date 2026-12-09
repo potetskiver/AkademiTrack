@@ -28,7 +28,7 @@ namespace AkademiTrack.Services
                 using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(3));
 
                 var response = await _httpClient.GetAsync(
-                    "http://worldtimeapi.org/api/timezone/Europe/Oslo",
+                    "https://worldtimeapi.org/api/timezone/Europe/Oslo",
                     cts.Token
                 ).ConfigureAwait(false);
 

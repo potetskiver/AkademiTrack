@@ -426,6 +426,26 @@ namespace AkademiTrack.Services
             return sha.ComputeHash(Encoding.UTF8.GetBytes(baseKey));
         }
 
+        /// <summary>
+        /// The fallback key is derived from the machine name, so the file itself must
+        /// not be readable by other local users: directory 0700, file 0600.
+        /// </summary>
+        private static void RestrictFallbackPermissions()
+        {
+            if (OperatingSystem.IsWindows()) return;
+            try
+            {
+                var dir = Path.GetDirectoryName(FallbackPath)!;
+                File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                if (File.Exists(FallbackPath))
+                    File.SetUnixFileMode(FallbackPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Could not restrict credential file permissions: {ex.Message}");
+            }
+        }
+
         private static bool SaveToFallbackFile(string key, string value)
         {
             try
@@ -437,6 +457,7 @@ namespace AkademiTrack.Services
 
                 dict[key] = Convert.ToBase64String(Encrypt(value));
                 File.WriteAllText(FallbackPath, JsonSerializer.Serialize(dict));
+                RestrictFallbackPermissions();
                 return true;
             }
             catch (Exception ex)

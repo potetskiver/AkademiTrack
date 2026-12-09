@@ -22,7 +22,10 @@ namespace AkademiTrack.Services
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "/usr/bin/security",
-                    Arguments = $"add-generic-password -a \"{Escape(key)}\" -s \"{ServiceName}\" -w \"{Escape(value)}\" -U",
+                    // ArgumentList passes each value verbatim. The old string form "escaped"
+                    // $ ` and \ for a shell that is never involved, which stored passwords
+                    // containing those characters with extra backslashes.
+                    ArgumentList = { "add-generic-password", "-a", key, "-s", ServiceName, "-w", value, "-U" },
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     UseShellExecute = false,
@@ -48,7 +51,7 @@ namespace AkademiTrack.Services
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "/usr/bin/security",
-                    Arguments = $"find-generic-password -a \"{Escape(key)}\" -s \"{ServiceName}\" -w",
+                    ArgumentList = { "find-generic-password", "-a", key, "-s", ServiceName, "-w" },
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     UseShellExecute = false,
@@ -106,7 +109,7 @@ namespace AkademiTrack.Services
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "/usr/bin/security",
-                    Arguments = $"delete-generic-password -a \"{Escape(key)}\" -s \"{ServiceName}\"",
+                    ArgumentList = { "delete-generic-password", "-a", key, "-s", ServiceName },
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     UseShellExecute = false,
@@ -116,15 +119,6 @@ namespace AkademiTrack.Services
 
             process.Start();
             await process.WaitForExitAsync();
-        }
-
-        private static string Escape(string input)
-        {
-            return input
-                .Replace("\\", "\\\\")
-                .Replace("\"", "\\\"")
-                .Replace("$", "\\$")
-                .Replace("`", "\\`");
         }
 
         private static bool IsHexString(string input)
