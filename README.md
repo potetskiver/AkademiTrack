@@ -177,7 +177,7 @@ AkademiTrack is a desktop automation tool designed for students at Akademiet sch
 | Requirement | Specification |
 |------------|---------------|
 | **OS** | Windows 10/11, macOS 10.15+, or Linux (Ubuntu 20.04+, Fedora 35+) |
-| **.NET Runtime** | .NET 9.0 (included in installers) |
+| **.NET Runtime** | .NET 10.0 (included in installers) |
 | **Internet** | Stable connection required |
 | **Storage** | ~200 MB free space |
 | **Browser** | ChromeDriver (automatically managed by WebDriverManager) |
@@ -244,7 +244,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 | Component | Technology |
 |-----------|-----------|
-| **Language** | C# (.NET 9.0) |
+| **Language** | C# (.NET 10.0) |
 | **UI Framework** | Avalonia UI 11.3.11 |
 | **Authentication** | Selenium WebDriver 4.40.0 with ChromeDriver |
 | **Architecture** | MVVM pattern with Dependency Injection |

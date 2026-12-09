@@ -131,16 +131,13 @@ namespace AkademiTrack.Services.Configuration
                 System.Diagnostics.Debug.WriteLine($"Failed to load from encrypted file: {ex.Message}");
             }
 
-            // 4. Last resort: Use a temporary fallback for development
-            System.Diagnostics.Debug.WriteLine("   CRITICAL: No Supabase API key found!");
-            System.Diagnostics.Debug.WriteLine("   Set AKADEMITRACK_SUPABASE_KEY environment variable");
-            System.Diagnostics.Debug.WriteLine("   or configure through settings UI");
-            System.Diagnostics.Debug.WriteLine("   Using temporary fallback for development...");
-            
-            // Temporary fallback to prevent crash - remove in production
-            config.SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxcXhxeXhvenl5ZGhvdGZ1dXJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc2NzkyNTcsImV4cCI6MjA4MzI1NTI1N30.AeCL4DFJzggZ68JGCgYai7XDniWIAUMt_5zAkjNe6OA";
-            System.Diagnostics.Debug.WriteLine("⚠️ WARNING: Using fallback API key - configure proper key for production");
-            
+            // 4. No key configured: analytics stays disabled.
+            // (The upstream build fell back to a hardcoded key for the original
+            // developers' Supabase project, which sent usage data and error logs
+            // with stack traces there. This fork does not.)
+            System.Diagnostics.Debug.WriteLine("[Config] No Supabase API key configured - analytics disabled");
+            System.Diagnostics.Debug.WriteLine("   Set AKADEMITRACK_SUPABASE_KEY (and point SupabaseUrl at your own project) to enable");
+
             return config;
         }
 
